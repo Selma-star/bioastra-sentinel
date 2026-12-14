@@ -1,0 +1,5 @@
+detector,recall,false_alarms_per_100,median_detection_delay_sols,true_positives,false_positives,false_negatives
+Fixed Clinical Thresholds,0.21033620450125035,0.8833333333333334,0.0,757,159,2842
+Population Mean ± 2SD,0.9983328702417338,78.36111111111111,0.0,3593,14105,6
+Personal Baseline + EWMA/CUSUM,0.999722145040289,78.86111111111111,0.0,3598,14195,1
+Full Multivariate + Syndrome,0.9697138093914976,61.36666666666667,0.0,3490,11046,109

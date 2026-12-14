@@ -1,0 +1,85 @@
+{
+  "cohort_size": 100,
+  "mission_sols": 180,
+  "n_events": 729,
+  "detectors": {
+    "Fixed Clinical Thresholds": {
+      "metrics": {
+        "recall": 0.21033620450125035,
+        "false_alarms_per_100": 0.8833333333333334,
+        "median_detection_delay_sols": 0.0,
+        "true_positives": 757,
+        "false_positives": 159,
+        "false_negatives": 2842
+      }
+    },
+    "Population Mean \u00b1 2SD": {
+      "metrics": {
+        "recall": 0.9983328702417338,
+        "false_alarms_per_100": 78.36111111111111,
+        "median_detection_delay_sols": 0.0,
+        "true_positives": 3593,
+        "false_positives": 14105,
+        "false_negatives": 6
+      }
+    },
+    "Personal Baseline + EWMA/CUSUM": {
+      "metrics": {
+        "recall": 0.999722145040289,
+        "false_alarms_per_100": 78.86111111111111,
+        "median_detection_delay_sols": 0.0,
+        "true_positives": 3598,
+        "false_positives": 14195,
+        "false_negatives": 1
+      }
+    },
+    "Full Multivariate + Syndrome": {
+      "metrics": {
+        "recall": 0.9697138093914976,
+        "false_alarms_per_100": 61.36666666666667,
+        "median_detection_delay_sols": 0.0,
+        "true_positives": 3490,
+        "false_positives": 11046,
+        "false_negatives": 109
+      }
+    }
+  },
+  "comparison_table": [
+    {
+      "detector": "Fixed Clinical Thresholds",
+      "recall": 0.21033620450125035,
+      "false_alarms_per_100": 0.8833333333333334,
+      "median_detection_delay_sols": 0.0,
+      "true_positives": 757,
+      "false_positives": 159,
+      "false_negatives": 2842
+    },
+    {
+      "detector": "Population Mean \u00b1 2SD",
+      "recall": 0.9983328702417338,
+      "false_alarms_per_100": 78.36111111111111,
+      "median_detection_delay_sols": 0.0,
+      "true_positives": 3593,
+      "false_positives": 14105,
+      "false_negatives": 6
+    },
+    {
+      "detector": "Personal Baseline + EWMA/CUSUM",
+      "recall": 0.999722145040289,
+      "false_alarms_per_100": 78.86111111111111,
+      "median_detection_delay_sols": 0.0,
+      "true_positives": 3598,
+      "false_positives": 14195,
+      "false_negatives": 1
+    },
+    {
+      "detector": "Full Multivariate + Syndrome",
+      "recall": 0.9697138093914976,
+      "false_alarms_per_100": 61.36666666666667,
+      "median_detection_delay_sols": 0.0,
+      "true_positives": 3490,
+      "false_positives": 11046,
+      "false_negatives": 109
+    }
+  ]
+}

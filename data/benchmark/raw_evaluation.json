@@ -1,0 +1,74 @@
+{
+  "total_rows": 42,
+  "planted_events": 8,
+  "detected_events": [
+    {
+      "astronaut_id": "AST-01",
+      "sol": 10,
+      "expected_syndrome": "sleep_debt_cascade",
+      "attributed_syndrome": "sleep_debt_cascade",
+      "triage_level": "Advisory",
+      "has_anomaly": true
+    },
+    {
+      "astronaut_id": "AST-01",
+      "sol": 11,
+      "expected_syndrome": "sleep_debt_cascade",
+      "attributed_syndrome": "sleep_debt_cascade",
+      "triage_level": "Advisory",
+      "has_anomaly": true
+    },
+    {
+      "astronaut_id": "AST-01",
+      "sol": 12,
+      "expected_syndrome": "sleep_debt_cascade",
+      "attributed_syndrome": "sleep_debt_cascade",
+      "triage_level": "Advisory",
+      "has_anomaly": true
+    },
+    {
+      "astronaut_id": "AST-01",
+      "sol": 13,
+      "expected_syndrome": "sleep_debt_cascade",
+      "attributed_syndrome": "sleep_debt_cascade",
+      "triage_level": "Advisory",
+      "has_anomaly": true
+    },
+    {
+      "astronaut_id": "AST-02",
+      "sol": 7,
+      "expected_syndrome": "febrile_inflammatory",
+      "attributed_syndrome": "radiation_fatigue",
+      "triage_level": "Advisory",
+      "has_anomaly": true
+    },
+    {
+      "astronaut_id": "AST-02",
+      "sol": 8,
+      "expected_syndrome": "febrile_inflammatory",
+      "attributed_syndrome": "sleep_debt_cascade",
+      "triage_level": "Critical",
+      "has_anomaly": true
+    },
+    {
+      "astronaut_id": "AST-03",
+      "sol": 11,
+      "expected_syndrome": "solar_particle_event",
+      "attributed_syndrome": "solar_particle_event",
+      "triage_level": "Advisory",
+      "has_anomaly": true
+    },
+    {
+      "astronaut_id": "AST-03",
+      "sol": 12,
+      "expected_syndrome": "solar_particle_event",
+      "attributed_syndrome": "solar_particle_event",
+      "triage_level": "Advisory",
+      "has_anomaly": true
+    }
+  ],
+  "missed_events": [],
+  "false_alarms": [],
+  "detection_rate": 1.0,
+  "false_alarm_count": 0
+}

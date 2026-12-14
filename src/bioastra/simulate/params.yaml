@@ -1,0 +1,268 @@
+# =============================================================================
+# BioAstra Sentinel - physiological simulator parameters
+# =============================================================================
+# EVERY number here is a modelling assumption. Tags used in comments:
+#   [CAL]    calibrated to the 42-row hackathon dataset (bioAstra_crew_vitals.*)
+#   [LIT]    anchored to a published magnitude - verify against the paper before citing
+#   [ASSUME] illustrative magnitude chosen for plausibility; tune / sensitivity-test it
+# This file is hashed and stamped on every generated dataset (data lineage).
+# The simulator produces SYNTHETIC data. It is validated for method benchmarking,
+# NOT for clinical use.
+# =============================================================================
+
+meta:
+  schema_version: 1
+
+# -----------------------------------------------------------------------------
+# Mission profiles. A profile fixes duration, crew size, radiation environment and
+# how strongly spaceflight-phase physiology is expressed.
+# -----------------------------------------------------------------------------
+mission:
+  name: "Ares-IV Mars Transit"
+  default_profile: provided_like
+  profiles:
+    provided_like:
+      description: >
+        Mimics the provided dataset: 3 crew, 14 sols, ISS-like dose rate, no phase effects,
+        no missing data, no biomarkers. Use it to test the pipeline on data shaped like the
+        hackathon files.
+      n_sols: 14
+      n_astronauts: 3
+      start_date: "2026-11-10"
+      preflight_days: 14
+      one_way_light_delay_min: 0.0          # consumed by the comms module later
+      phase_effect_scale: 0.0
+      slow_trend_scale: 0.0
+      missingness_scale: 0.0
+      biomarkers: false
+      # [CAL] 0.65 mSv/day is the constant background in the provided files (ISS-like).
+      background_dose: {mean_msv_per_day: 0.65, daily_cv: 0.0, shielding_sd: 0.0}
+      phases:
+        - {name: cruise, from_sol: 1, to_sol: null}
+
+    mars_transit:
+      description: >
+        Realistic deep-space cruise: longer horizon, phase-dependent physiology, slow trends,
+        weekly biomarkers, comms dropouts, and a Mars-transit radiation environment.
+      n_sols: 180
+      n_astronauts: 4
+      start_date: "2026-11-10"
+      preflight_days: 14
+      # One-way light time Earth-Mars varies ~3 to ~22 min with orbital geometry.
+      one_way_light_delay_min: 22.0
+      phase_effect_scale: 1.0
+      slow_trend_scale: 1.0
+      missingness_scale: 1.0
+      biomarkers: true
+      # [LIT] MSL/RAD measured ~1.8 mSv/day (dose equivalent) during cruise to Mars
+      # (Zeitlin et al., Science 2013). Individual shielding varies by sleep/work location.
+      background_dose: {mean_msv_per_day: 1.84, daily_cv: 0.05, shielding_sd: 0.05}
+      phases:
+        - {name: adaptation, from_sol: 1, to_sol: 5}
+        - {name: cruise, from_sol: 6, to_sol: null}
+
+# -----------------------------------------------------------------------------
+# Crew roster. Names beyond the roster are auto-generated as "Virtual Crew NNN".
+# -----------------------------------------------------------------------------
+modelling:
+  # Reference used only to express cumulative dose as a percentage and draw a chart line.
+  # A modelling assumption, NOT a universal career exposure limit. Must be > 0.
+  radiation_reference_msv: 600.0
+
+roster:
+  named:
+    - {id: AST-01, name: "Cmdr. Amira Benali", role: "Mission Commander"}
+    - {id: AST-02, name: "Dr. Karim Haddad", role: "Flight Engineer"}
+    - {id: AST-03, name: "Dr. Sofia Lindqvist", role: "Payload Specialist"}
+    - {id: AST-04, name: "Dr. Yuki Tanaka", role: "Medical Officer"}
+  auto_roles: ["Mission Commander", "Flight Engineer", "Payload Specialist", "Medical Officer"]
+
+# -----------------------------------------------------------------------------
+# Baseline physiology.
+#   between_mean / between_sd : distribution of true healthy baselines ACROSS astronauts
+#   within_sd                 : day-to-day biological variability WITHIN an astronaut
+#   phi                       : AR(1) autocorrelation of the within-person deviation
+#   meas_sd                   : instrument noise added at observation time
+#   clip                      : physical limits of the *latent* state
+# Values chosen so the 3 provided astronauts fall inside the between-subject range [CAL].
+# -----------------------------------------------------------------------------
+physiology:
+  heart_rate_bpm:     {between_mean: 65.0,  between_sd: 4.0, within_sd: 2.5,  phi: 0.30, meas_sd: 0.8,  clip: [35, 200]}
+  bp_systolic_mmhg:   {between_mean: 116.0, between_sd: 5.0, within_sd: 4.0,  phi: 0.20, meas_sd: 1.5,  clip: [70, 230]}
+  bp_diastolic_mmhg:  {between_mean: 75.0,  between_sd: 3.5, within_sd: 3.0,  phi: 0.20, meas_sd: 1.2,  clip: [40, 140]}
+  blood_glucose_mgdl: {between_mean: 96.0,  between_sd: 4.0, within_sd: 4.0,  phi: 0.20, meas_sd: 2.0,  clip: [50, 400]}
+  body_temp_c:        {between_mean: 36.7,  between_sd: 0.10, within_sd: 0.12, phi: 0.30, meas_sd: 0.05, clip: [35.0, 41.5]}
+  sleep_hours:        {between_mean: 7.5,   between_sd: 0.30, within_sd: 0.45, phi: 0.15, meas_sd: 0.10, clip: [2.0, 12.0]}
+  mood_score_1_10:    {between_mean: 8.0,   between_sd: 0.40, within_sd: 0.45, phi: 0.30, meas_sd: 0.0,  clip: [1.0, 10.0]}
+  # Exercise: crews follow a prescription (~2 h/day countermeasure protocol on ISS-class missions).
+  exercise_minutes:   {between_mean: 120.0, between_sd: 0.0, within_sd: 4.0,  phi: 0.10, meas_sd: 0.0,  clip: [0, 240]}
+
+# -----------------------------------------------------------------------------
+# Spaceflight phase effects: additive shifts vs. the pre-flight baseline, applied at
+# phase_effect_scale = 1. ALL [ASSUME] - illustrative directions from the spaceflight
+# literature (early fluid shift, sleep restriction in flight), magnitudes to be
+# sensitivity-tested rather than quoted.
+# -----------------------------------------------------------------------------
+phase_effects:
+  adaptation:                     # first days: cephalad fluid shift, space adaptation
+    sleep_hours: -0.7
+    bp_systolic_mmhg: -3.0
+    heart_rate_bpm: 2.0
+    mood_score_1_10: -0.5
+    exercise_minutes: -10.0
+    blood_glucose_mgdl: 1.0
+  cruise:                         # settled in-flight state
+    sleep_hours: -0.4             # [LIT-ish] in-flight sleep is shorter than on Earth
+    bp_systolic_mmhg: -2.0
+    heart_rate_bpm: 0.0
+
+# Slow linear drifts, units per 100 sols, scaled by slow_trend_scale. [ASSUME]
+slow_trends:
+  heart_rate_bpm: 1.0             # mild cardiovascular deconditioning
+  mood_score_1_10: -0.3           # monotony / isolation
+  hematocrit_pct: -1.5            # "space anaemia" direction; verify magnitude (e.g. Trudel 2022)
+  cortisol_ug_dl: 0.5
+
+# -----------------------------------------------------------------------------
+# Cross-variable coupling via the sleep-debt state.
+# debt_t = max(0, debt_{t-1} * (1 - decay) + (nominal_sleep_t - sleep_t))
+# Debt is measured against the *phase-adjusted* nominal sleep, so chronic in-flight
+# short sleep is treated as adaptation, and only acute restriction accrues debt.
+# After a restriction event ends, sleep rebounds toward recovery -> multi-night payoff
+# (the provided file resets 4.0 h -> 7.1 h in one night, which is not realistic).
+# -----------------------------------------------------------------------------
+coupling:
+  susceptibility_sd: 0.20         # lognormal sd of per-astronaut sensitivity to events [ASSUME]
+  sleep_debt:
+    decay_per_sol: 0.02
+    rebound_gain: 0.35            # extra sleep hours per hour of outstanding debt
+    rebound_max_h: 1.5
+    effect_cap_h: 15.0            # effects saturate beyond this debt
+    # [CAL] coefficients chosen so ~13 h of debt gives ~+25 bpm, ~-4 mood points (AST-01).
+    effects_per_debt_hour:
+      heart_rate_bpm: 1.6
+      bp_systolic_mmhg: 0.3
+      mood_score_1_10: -0.30
+      exercise_minutes: -3.5
+      blood_glucose_mgdl: 0.3
+      cortisol_ug_dl: 0.5
+
+# -----------------------------------------------------------------------------
+# Health events (ground truth). Effects are additive at severity 1 and peak shape 1.
+#   scope: individual -> drawn per astronaut ; crew -> one shared event (e.g. solar storm)
+#   rate_per_100_sols: expected events per 100 sols per entity (astronaut, or the crew)
+#   shape: trapezoid(ramp_up_sols, ramp_down_sols) or exp_decay(decay per sol)
+# -----------------------------------------------------------------------------
+events:
+  rate_multiplier: 1.0
+  min_onset_sol: 3
+  types:
+    sleep_debt:
+      label: "Sleep-debt cascade"
+      scope: individual
+      rate_per_100_sols: 1.2
+      duration_sols: [3, 7]
+      severity: [0.5, 1.1]
+      shape: {kind: trapezoid, ramp_up_sols: 2, ramp_down_sols: 1}
+      restricts_sleep: true         # suppresses the post-event rebound while active
+      effects:
+        sleep_hours: -3.0           # HR/mood/exercise follow through the debt coupling
+
+    infection:
+      label: "Acute febrile / inflammatory episode"
+      scope: individual
+      rate_per_100_sols: 0.8
+      duration_sols: [3, 8]
+      severity: [0.6, 1.3]
+      shape: {kind: trapezoid, ramp_up_sols: 1, ramp_down_sols: 2}
+      restricts_sleep: false
+      effects:                      # [CAL] AST-02: +1.5 degC, +22 bpm, +18 mmHg SBP, sleep normal
+        body_temp_c: 1.4
+        heart_rate_bpm: 20.0        # ~ +10 bpm/degC from fever plus sympathetic drive
+        bp_systolic_mmhg: 16.0
+        bp_diastolic_mmhg: 9.0
+        mood_score_1_10: -2.0
+        blood_glucose_mgdl: 6.0
+        sleep_hours: -0.2
+        crp_mg_l: 35.0
+        cortisol_ug_dl: 3.0
+
+    dehydration:
+      label: "Dehydration / fluid deficit"
+      scope: individual
+      rate_per_100_sols: 1.0
+      duration_sols: [2, 5]
+      severity: [0.6, 1.3]
+      shape: {kind: trapezoid, ramp_up_sols: 1, ramp_down_sols: 1}
+      restricts_sleep: false
+      effects:
+        heart_rate_bpm: 10.0
+        bp_systolic_mmhg: -6.0
+        bp_diastolic_mmhg: -3.0
+        body_temp_c: 0.2
+        blood_glucose_mgdl: 4.0
+        mood_score_1_10: -1.0
+        hematocrit_pct: 2.5         # haemoconcentration
+
+    spe:
+      label: "Solar particle event (shelter)"
+      scope: crew                   # a storm hits the whole habitat
+      rate_per_100_sols: 0.5
+      duration_sols: [1, 3]
+      severity: [0.5, 3.0]
+      shape: {kind: exp_decay, decay: 0.8}
+      restricts_sleep: false
+      effects:                      # [CAL] AST-03: 0.65 -> 4.8 then 3.95 mSv/day (peak +4.15, decay 0.8)
+        daily_radiation_msv: 4.15
+        heart_rate_bpm: 11.0        # shelter-confinement stress, not acute radiation sickness
+        mood_score_1_10: -2.0
+        exercise_minutes: -10.0
+
+    radiation_fatigue:
+      label: "Cumulative-exposure fatigue"
+      scope: individual
+      rate_per_100_sols: 0.5
+      duration_sols: [8, 20]
+      severity: [0.6, 1.3]
+      shape: {kind: trapezoid, ramp_up_sols: 5, ramp_down_sols: 5}
+      restricts_sleep: false
+      effects:
+        mood_score_1_10: -1.5
+        exercise_minutes: -20.0
+        sleep_hours: -0.3
+        heart_rate_bpm: 3.0
+        cortisol_ug_dl: 2.0
+
+# -----------------------------------------------------------------------------
+# Data-quality artefacts, scaled by profile.missingness_scale.
+# -----------------------------------------------------------------------------
+missing:
+  per_value_prob: 0.01              # isolated sensor dropouts
+  blackout_day_prob: 0.01           # crew-wide telemetry blackout (vitals only; dosimeter is logged on board)
+
+sensor:
+  # Slow per-astronaut sensor bias drift: bias ~ N(0, sd) * (sol/100). Zero disables.
+  drift_sd_per_100sol:
+    heart_rate_bpm: 0.0
+    bp_systolic_mmhg: 0.0
+
+# Weekly blood-draw biomarkers (only when profile.biomarkers is true). [ASSUME]
+biomarkers:
+  sample_every_sols: 7
+  crp_mg_l:       {log_scale: true,  between_mean: 1.0,  between_sd: 0.5, within_sd: 0.4}   # lognormal
+  hematocrit_pct: {log_scale: false, between_mean: 43.0, between_sd: 2.5, within_sd: 0.8}
+  cortisol_ug_dl: {log_scale: false, between_mean: 14.0, between_sd: 2.5, within_sd: 2.5}
+
+# -----------------------------------------------------------------------------
+# Named explicit scenarios (deterministic event lists).
+# provided_replica reproduces the *kind* of anomalies planted in the hackathon file.
+# -----------------------------------------------------------------------------
+scenarios:
+  provided_replica:
+    events:
+      - {astronaut_index: 0, type: sleep_debt, onset_sol: 10, duration_sols: 4, severity: 1.0}
+      - {astronaut_index: 1, type: infection,  onset_sol: 7,  duration_sols: 2, severity: 1.0}
+      - {astronaut_index: 2, type: spe,        onset_sol: 11, duration_sols: 2, severity: 1.0, scope: individual}
+
+output:
+  quantize: true                    # round to instrument precision like the real files
